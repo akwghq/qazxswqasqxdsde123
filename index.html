@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Погода и здоровье — Кадошкино</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f4f6f9">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #f4f6f9;
+      color: #1a1a1a;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0d47a1;
+    }
+
+    .date-text {
+      font-size: 20px;
+      color: #444;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      border: 2px solid #e0e6ed;
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #555;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .big-value {
+      font-size: 42px;
+      font-weight: 800;
+      color: #111;
+      line-height: 1.1;
+    }
+
+    .sub-value {
+      font-size: 21px;
+      font-weight: 600;
+      color: #333;
+      margin-top: 6px;
+    }
+
+    .current-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 2px solid #f0f2f5;
+    }
+
+    .metric-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      color: #64748b;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .status-good {
+      background-color: #e8f5e9;
+      border-color: #66bb6a;
+    }
+    .status-good .big-value { color: #1b5e20; }
+
+    .status-warn {
+      background-color: #fff8e1;
+      border-color: #ffa726;
+    }
+    .status-warn .big-value { color: #e65100; }
+
+    .status-bad {
+      background-color: #ffebee;
+      border-color: #ef5350;
+    }
+    .status-bad .big-value { color: #b71c1c; }
+
+    .btn {
+      width: 100%;
+      padding: 20px;
+      font-size: 24px;
+      font-weight: 700;
+      border: none;
+      border-radius: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.1s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-refresh {
+      background-color: #e3f2fd;
+      color: #0d47a1;
+      border: 2px solid #90caf9;
+    }
+
+    .advice-box {
+      font-size: 21px;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    .forecast-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 19px;
+    }
+    .forecast-row:last-child { border-bottom: none; }
+    .forecast-day { font-weight: 700; color: #0d47a1; min-width: 110px; }
+    .forecast-temp { font-weight: 700; color: #111; min-width: 100px; text-align: right; }
+    .forecast-desc { color: #555; font-size: 16px; flex: 1; text-align: center; }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 0 -6px;
+      padding: 0 6px;
+    }
+
+    .hourly-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 660px;
+      font-size: 15px;
+    }
+
+    .hourly-table th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 800;
+      color: #475569;
+      text-transform: uppercase;
+      padding: 8px 6px;
+      border-bottom: 2px solid #cbd5e1;
+      background: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .hourly-table td {
+      padding: 9px 6px;
+      border-bottom: 1px solid #f1f5f9;
+      white-space: nowrap;
+      color: #1e293b;
+    }
+
+    .hourly-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .hourly-table td.col-time {
+      font-weight: 800;
+      color: #0d47a1;
+    }
+
+    .hourly-table td.col-temp {
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .hourly-table td.col-precip {
+      color: #1565c0;
+      font-weight: 700;
+    }
+
+    .storm-hour-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 17px;
+    }
+    .storm-hour-row:last-child { border-bottom: none; }
+    .storm-hour-time { font-weight: 700; color: #0d47a1; min-width: 115px; }
+    .storm-hour-kp { font-weight: 700; min-width: 65px; text-align: center; }
+    .storm-hour-desc { flex: 1; text-align: right; font-size: 15px; }
+
+    .storm-good { color: #1b5e20; }
+    .storm-warn { color: #e65100; }
+    .storm-bad { color: #b71c1c; }
+
+    .horo-card {
+      background: #f3e5f5;
+      border-color: #ce93d8;
+    }
+    .horo-card .card-title { color: #6a1b9a; }
+    .horo-text { font-size: 20px; line-height: 1.4; white-space: pre-line; }
+
+    .source-tag {
+      font-size: 13px;
+      color: #888;
+      margin-top: 10px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1 id="city-name">Кадошкино</h1>
+    <div class="date-text" id="current-date">Загрузка даты...</div>
+  </div>
+
+  <!-- Погода сейчас (все доступные параметры) -->
+  <div class="card">
+    <div class="card-title">🌡️ Погода сейчас</div>
+    <div class="big-value" id="temp">-- °C</div>
+    <div class="sub-value" id="weather-desc">Загружаю данные...</div>
+    <div class="current-grid" id="current-details"></div>
+    <div class="source-tag" id="weather-source"></div>
+  </div>
+
+  <!-- Погода по часам — подписанная таблица со всеми данными -->
+  <div class="card">
+    <div class="card-title">🕐 Погода на сегодня по часам</div>
+    <div class="table-wrap">
+      <table class="hourly-table">
+        <thead>
+          <tr>
+            <th>Время</th>
+            <th>Небо</th>
+            <th>Темп.</th>
+            <th>Ощущ.</th>
+            <th>Осадки</th>
+            <th>Влажн.</th>
+            <th>Ветер / Порывы</th>
+            <th>Давление</th>
+            <th>Облачн.</th>
+          </tr>
+        </thead>
+        <tbody id="hourly-list">
+          <tr><td colspan="9">Загружаю почасовой прогноз...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Прогноз на 3 дня -->
+  <div class="card">
+    <div class="card-title">📅 Прогноз на 3 дня</div>
+    <div id="forecast-list">
+      <div class="forecast-row"><span class="forecast-day">Сегодня</span><span class="forecast-desc">—</span><span class="forecast-temp">-- / --</span></div>
+      <div class="forecast-row"><span class="forecast-day">Завтра</span><span class="forecast-desc">—</span><span class="forecast-temp">-- / --</span></div>
+      <div class="forecast-row"><span class="forecast-day">Послезавтра</span><span class="forecast-desc">—</span><span class="forecast-temp">-- / --</span></div>
+    </div>
+  </div>
+
+  <!-- Давление -->
+  <div class="card" id="pressure-card">
+    <div class="card-title">🧭 Давление</div>
+    <div class="big-value" id="pressure">-- мм</div>
+    <div class="sub-value" id="pressure-desc">Норма: 745–755 мм</div>
+  </div>
+
+  <!-- Магнитные бури -->
+  <div class="card" id="storm-card">
+    <div class="card-title">🧲 Магнитные бури</div>
+    <div class="big-value" id="storm-status">Проверка...</div>
+    <div class="sub-value" id="storm-desc">Геомагнитный фон</div>
+    <div style="margin-top: 14px; border-top: 2px solid #eee; padding-top: 10px;">
+      <div style="font-size: 16px; font-weight: 700; color: #555; margin-bottom: 6px;">Прогноз по 3 часа (МСК)</div>
+      <div id="storm-hourly"></div>
+    </div>
+  </div>
+
+  <!-- Совет -->
+  <div class="card" style="background: #fffde7; border-color: #fff59d;">
+    <div class="card-title">💡 Совет на сегодня</div>
+    <div class="advice-box" id="advice-text">Собираю информацию о погоде...</div>
+  </div>
+
+  <!-- Гороскоп общий -->
+  <div class="card horo-card">
+    <div class="card-title">✨ Общий гороскоп на сегодня</div>
+    <div class="horo-text" id="horo-common">Загружаю гороскоп...</div>
+    <div class="source-tag" id="horo-common-src"></div>
+  </div>
+
+  <!-- Гороскоп для Весов -->
+  <div class="card horo-card">
+    <div class="card-title">♎ Гороскоп для Весов</div>
+    <div class="horo-text" id="horo-libra">Загружаю гороскоп для Весов...</div>
+    <div class="source-tag" id="horo-libra-src"></div>
+  </div>
+
+  <!-- Кнопка обновления -->
+  <button class="btn btn-refresh" onclick="loadAllData()">🔄 Обновить данные</button>
+
+  <script>
+    const LAT = 54.0319;
+    const LON = 44.4169;
+
+    const WEATHER_HOST = 'https://api.open-meteo.com';
+    const METNO_HOST = 'https://api.met.no';
+    const NOAA_HOST = 'https://services.swpc.noaa.gov';
+    const NINJAS_HOST = 'https://api.api-ninjas.com';
+    const NINJAS_API_KEY = 'aJvQy8IQcOIXpPPOp6jcfuE1TKAeaJaAhOwEPUoX';
+    const TRANSLATE_HOST = 'https://api.mymemory.translated.net';
+
+    function updateDate() {
+      const now = new Date();
+      const options = { weekday: 'long', day: 'numeric', month: 'long' };
+      let dateStr = now.toLocaleDateString('ru-RU', options);
+      dateStr = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+      document.getElementById('current-date').innerText = dateStr;
+    }
+
+    function getWeatherText(code) {
+      if (code === 0) return "Ясно";
+      if (code >= 1 && code <= 3) return "Облачно";
+      if (code === 45 || code === 48) return "Туман";
+      if (code >= 51 && code <= 67) return "Дождь";
+      if (code >= 71 && code <= 77) return "Снег";
+      if (code >= 80 && code <= 82) return "Ливень";
+      if (code >= 85 && code <= 86) return "Снегопад";
+      if (code >= 95) return "Гроза";
+      return "Пасмурно";
+    }
+
+    function getMetNoText(symbolCode) {
+      if (!symbolCode) return "Пасмурно";
+      const s = symbolCode.toLowerCase();
+      if (s.includes("clearsky")) return "Ясно";
+      if (s.includes("fair") || s.includes("partlycloudy")) return "Облачно";
+      if (s.includes("fog")) return "Туман";
+      if (s.includes("thunder")) return "Гроза";
+      if (s.includes("heavyrain")) return "Ливень";
+      if (s.includes("rain") || s.includes("sleet")) return "Дождь";
+      if (s.includes("heavysnow")) return "Снегопад";
+      if (s.includes("snow")) return "Снег";
+      return "Пасмурно";
+    }
+
+    function getWindDirectionText(deg) {
+      if (deg === null || deg === undefined || isNaN(deg)) return "—";
+      const dirs = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"];
+      return dirs[Math.round(deg / 45) % 8];
+    }
+
+    function formatSignedTemp(t) {
+      if (t === null || t === undefined || isNaN(t)) return "—";
+      const r = Math.round(t);
+      return (r > 0 ? "+" : "") + r + "°";
+    }
+
+    function formatDayLabel(index) {
+      if (index === 0) return "Сегодня";
+      if (index === 1) return "Завтра";
+      if (index === 2) return "Послезавтра";
+      return "День " + (index + 1);
+    }
+
+    function getKpDescription(kp) {
+      if (isNaN(kp)) return { text: "Нет данных", cls: "" };
+      if (kp < 4) return { text: "Спокойно", cls: "storm-good" };
+      if (kp < 5) return { text: "Возбуждение", cls: "storm-warn" };
+      if (kp < 6) return { text: "Слабая буря", cls: "storm-warn" };
+      if (kp < 7) return { text: "Умеренная буря", cls: "storm-bad" };
+      return { text: "Сильная буря", cls: "storm-bad" };
+    }
+
+    function parseNoaaUtcDate(timeTag) {
+      if (!timeTag || typeof timeTag !== 'string') return null;
+      const isoStr = timeTag.trim().replace(' ', 'T') + (timeTag.includes('Z') ? '' : 'Z');
+      const d = new Date(isoStr);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function getMskDateStr(dateObj) {
+      const msk = new Date(dateObj.toLocaleString("en-US", { timeZone: "Europe/Moscow" }));
+      const y = msk.getFullYear();
+      const m = String(msk.getMonth() + 1).padStart(2, '0');
+      const d = String(msk.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getMskHour(dateObj) {
+      const msk = new Date(dateObj.toLocaleString("en-US", { timeZone: "Europe/Moscow" }));
+      return msk.getHours();
+    }
+
+    function renderWeatherUI(payload) {
+      const { temp, feelsLike, desc, pressureMm, currentMetrics, dailyList, hourlyListItems, sourceName } = payload;
+
+      const sign = temp > 0 ? "+" : "";
+      const feelsSign = feelsLike > 0 ? "+" : "";
+      document.getElementById('temp').innerText = `${sign}${temp} °C`;
+      document.getElementById('weather-desc').innerText = `${desc}, ощущается как ${feelsSign}${feelsLike} °C`;
+      document.getElementById('weather-source').innerText = `Источник: ${sourceName}`;
+
+      const detailsEl = document.getElementById('current-details');
+      detailsEl.innerHTML = '';
+      if (currentMetrics && currentMetrics.length > 0) {
+        for (const m of currentMetrics) {
+          const box = document.createElement('div');
+          box.className = 'metric-box';
+          box.innerHTML = `<div class="metric-label">${m.label}</div><div class="metric-val">${m.value}</div>`;
+          detailsEl.appendChild(box);
+        }
+      }
+
+      document.getElementById('pressure').innerText = `${pressureMm} мм рт. ст.`;
+      const pCard = document.getElementById('pressure-card');
+      pCard.className = "card";
+      if (pressureMm < 740) {
+        pCard.classList.add("status-warn");
+        document.getElementById('pressure-desc').innerText = "Пониженное давление";
+      } else if (pressureMm > 760) {
+        pCard.classList.add("status-warn");
+        document.getElementById('pressure-desc').innerText = "Повышенное давление";
+      } else {
+        pCard.classList.add("status-good");
+        document.getElementById('pressure-desc').innerText = "Давление в норме";
+      }
+
+      const rows = document.querySelectorAll('.forecast-row');
+      for (let i = 0; i < 3 && i < dailyList.length; i++) {
+        const d = dailyList[i];
+        const maxSign = d.max > 0 ? "+" : "";
+        const minSign = d.min > 0 ? "+" : "";
+        rows[i].querySelector('.forecast-day').innerText = formatDayLabel(i);
+        rows[i].querySelector('.forecast-desc').innerText = d.desc;
+        rows[i].querySelector('.forecast-temp').innerText = `${maxSign}${d.max}° / ${minSign}${d.min}°`;
+      }
+
+      const hourlyList = document.getElementById('hourly-list');
+      hourlyList.innerHTML = '';
+      for (const item of hourlyListItems) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td class="col-time">${item.time}</td>
+          <td>${item.desc}</td>
+          <td class="col-temp">${formatSignedTemp(item.temp)}</td>
+          <td>${formatSignedTemp(item.feelsLike)}</td>
+          <td class="col-precip">${item.precipText}</td>
+          <td>${item.humidityText}</td>
+          <td>${item.windText}</td>
+          <td>${item.pressureText}</td>
+          <td>${item.cloudText}</td>
+        `;
+        hourlyList.appendChild(row);
+      }
+
+      if (hourlyList.children.length === 0) {
+        hourlyList.innerHTML = '<tr><td colspan="9">На сегодня прогноз закончился</td></tr>';
+      }
+    }
+
+    async function fetchFromOpenMeteo() {
+      const currentParams = [
+        'temperature_2m',
+        'apparent_temperature',
+        'relative_humidity_2m',
+        'dew_point_2m',
+        'precipitation',
+        'rain',
+        'snowfall',
+        'weather_code',
+        'cloud_cover',
+        'surface_pressure',
+        'pressure_msl',
+        'wind_speed_10m',
+        'wind_direction_10m',
+        'wind_gusts_10m',
+        'visibility',
+        'uv_index',
+        'is_day'
+      ].join(',');
+
+      const hourlyParams = [
+        'temperature_2m',
+        'apparent_temperature',
+        'relative_humidity_2m',
+        'precipitation_probability',
+        'precipitation',
+        'weather_code',
+        'surface_pressure',
+        'cloud_cover',
+        'wind_speed_10m',
+        'wind_direction_10m',
+        'wind_gusts_10m'
+      ].join(',');
+
+      const url = `${WEATHER_HOST}/v1/forecast?latitude=${LAT}&longitude=${LON}&current=${currentParams}&daily=temperature_2m_max,temperature_2m_min,weather_code&hourly=${hourlyParams}&wind_speed_unit=ms&forecast_days=3&timezone=Europe%2FMoscow`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Open-Meteo HTTP ' + res.status);
+      const data = await res.json();
+
+      const cur = data.current;
+      const temp = Math.round(cur.temperature_2m);
+      const feelsLike = Math.round(cur.apparent_temperature);
+      const desc = getWeatherText(cur.weather_code);
+      const pressureMm = Math.round(cur.surface_pressure * 0.75006);
+      const pressureMslMm = Math.round(cur.pressure_msl * 0.75006);
+      const visKm = cur.visibility !== undefined ? (cur.visibility / 1000).toFixed(1) + ' км' : '—';
+
+      const currentMetrics = [
+        { label: 'Влажность', value: `${cur.relative_humidity_2m}%` },
+        { label: 'Точка росы', value: formatSignedTemp(cur.dew_point_2m) },
+        { label: 'Ветер', value: `${cur.wind_speed_10m} м/с (${getWindDirectionText(cur.wind_direction_10m)})` },
+        { label: 'Порывы ветра', value: `${cur.wind_gusts_10m} м/с` },
+        { label: 'Облачность', value: `${cur.cloud_cover}%` },
+        { label: 'Видимость', value: visKm },
+        { label: 'Осадки сейчас', value: `${cur.precipitation} мм` },
+        { label: 'Давление (ур. моря)', value: `${pressureMslMm} мм` },
+        { label: 'УФ-индекс', value: `${cur.uv_index ?? 0}` },
+        { label: 'Время суток', value: cur.is_day ? 'День ☀️' : 'Ночь 🌙' }
+      ];
+
+      const dailyList = [];
+      for (let i = 0; i < 3 && i < data.daily.time.length; i++) {
+        dailyList.push({
+          max: Math.round(data.daily.temperature_2m_max[i]),
+          min: Math.round(data.daily.temperature_2m_min[i]),
+          desc: getWeatherText(data.daily.weather_code[i])
+        });
+      }
+
+      const now = new Date();
+      const todayStr = getMskDateStr(now);
+      const currentHour = getMskHour(now);
+      const hourlyListItems = [];
+
+      for (let i = 0; i < data.hourly.time.length && hourlyListItems.length < 24; i++) {
+        const timeStr = data.hourly.time[i];
+        if (!timeStr.startsWith(todayStr)) continue;
+        const hourNum = parseInt(timeStr.slice(11, 13), 10);
+        if (hourNum < currentHour) continue;
+
+        const prob = data.hourly.precipitation_probability[i] ?? 0;
+        const mm = data.hourly.precipitation[i] ?? 0;
+        const wSpeed = Math.round(data.hourly.wind_speed_10m[i]);
+        const wGust = Math.round(data.hourly.wind_gusts_10m[i]);
+        const wDir = getWindDirectionText(data.hourly.wind_direction_10m[i]);
+        const hPress = Math.round(data.hourly.surface_pressure[i] * 0.75006);
+
+        hourlyListItems.push({
+          time: timeStr.slice(11, 16),
+          desc: getWeatherText(data.hourly.weather_code[i]),
+          temp: data.hourly.temperature_2m[i],
+          feelsLike: data.hourly.apparent_temperature[i],
+          precipText: `${prob}% (${mm} мм)`,
+          humidityText: `${data.hourly.relative_humidity_2m[i]}%`,
+          windText: `${wSpeed}/${wGust} м/с ${wDir}`,
+          pressureText: `${hPress} мм`,
+          cloudText: `${data.hourly.cloud_cover[i]}%`
+        });
+      }
+
+      return { temp, feelsLike, desc, pressureMm, currentMetrics, dailyList, hourlyListItems, sourceName: "Open-Meteo" };
+    }
+
+    async function fetchFromMetNo() {
+      const url = `${METNO_HOST}/weatherapi/locationforecast/2.0/compact?lat=${LAT}&lon=${LON}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('MET Norway HTTP ' + res.status);
+      const data = await res.json();
+      const series = data?.properties?.timeseries;
+      if (!series || series.length === 0) throw new Error('MET Norway empty');
+
+      const nowItem = series[0];
+      const details = nowItem.data.instant.details;
+      const temp = Math.round(details.air_temperature);
+      const feelsLike = temp;
+      const pressureMm = Math.round(details.air_pressure_at_sea_level * 0.75006);
+      const sym = nowItem.data.next_1_hours?.summary?.symbol_code || nowItem.data.next_6_hours?.summary?.symbol_code;
+      const desc = getMetNoText(sym);
+
+      const currentMetrics = [
+        { label: 'Влажность', value: `${Math.round(details.relative_humidity)}%` },
+        { label: 'Ветер', value: `${details.wind_speed} м/с (${getWindDirectionText(details.wind_from_direction)})` },
+        { label: 'Облачность', value: `${Math.round(details.cloud_area_fraction)}%` },
+        { label: 'Осадки (1 ч)', value: `${nowItem.data.next_1_hours?.details?.precipitation_amount ?? 0} мм` }
+      ];
+
+      const now = new Date();
+      const todayStr = getMskDateStr(now);
+      const currentHour = getMskHour(now);
+
+      const byDay = {};
+      const hourlyListItems = [];
+
+      for (const item of series) {
+        const dt = new Date(item.time);
+        const dayKey = getMskDateStr(dt);
+        const hourNum = getMskHour(dt);
+        const det = item.data.instant.details;
+        const t = Math.round(det.air_temperature);
+        const sCode = item.data.next_1_hours?.summary?.symbol_code || item.data.next_6_hours?.summary?.symbol_code;
+
+        if (!byDay[dayKey]) {
+          byDay[dayKey] = { min: t, max: t, desc: getMetNoText(sCode) };
+        } else {
+          if (t < byDay[dayKey].min) byDay[dayKey].min = t;
+          if (t > byDay[dayKey].max) byDay[dayKey].max = t;
+          if (hourNum >= 12 && hourNum <= 15 && sCode) byDay[dayKey].desc = getMetNoText(sCode);
+        }
+
+        if (dayKey === todayStr && hourNum >= currentHour && hourlyListItems.length < 24) {
+          const precipMm = item.data.next_1_hours?.details?.precipitation_amount ?? 0;
+          const hPress = Math.round(det.air_pressure_at_sea_level * 0.75006);
+          hourlyListItems.push({
+            time: `${String(hourNum).padStart(2, '0')}:00`,
+            desc: getMetNoText(sCode),
+            temp: t,
+            feelsLike: t,
+            precipText: `${precipMm} мм`,
+            humidityText: `${Math.round(det.relative_humidity)}%`,
+            windText: `${Math.round(det.wind_speed)} м/с ${getWindDirectionText(det.wind_from_direction)}`,
+            pressureText: `${hPress} мм`,
+            cloudText: `${Math.round(det.cloud_area_fraction)}%`
+          });
+        }
+      }
+
+      const dayKeys = Object.keys(byDay).sort().slice(0, 3);
+      const dailyList = dayKeys.map(k => byDay[k]);
+
+      return { temp, feelsLike, desc, pressureMm, currentMetrics, dailyList, hourlyListItems, sourceName: "MET Norway (Yr.no)" };
+    }
+
+    async function loadWeather() {
+      const errors = [];
+      try {
+        const payload = await fetchFromOpenMeteo();
+        renderWeatherUI(payload);
+        localStorage.setItem('weather_cache_kadoshkino_v6', JSON.stringify(payload));
+        return payload;
+      } catch (e1) {
+        errors.push(e1.message);
+      }
+
+      try {
+        const payload = await fetchFromMetNo();
+        renderWeatherUI(payload);
+        localStorage.setItem('weather_cache_kadoshkino_v6', JSON.stringify(payload));
+        return payload;
+      } catch (e2) {
+        errors.push(e2.message);
+      }
+
+      const cached = localStorage.getItem('weather_cache_kadoshkino_v6');
+      if (cached) {
+        try {
+          const payload = JSON.parse(cached);
+          payload.sourceName = payload.sourceName + " (из кэша)";
+          renderWeatherUI(payload);
+          return payload;
+        } catch (e) {}
+      }
+
+      document.getElementById('weather-desc').innerText = "Не удалось загрузить погоду (" + errors.join("; ") + ")";
+      return null;
+    }
+
+    async function loadStorms() {
+      try {
+        const obsRes = await fetch(`${NOAA_HOST}/products/noaa-planetary-k-index.json`);
+        const obsData = await obsRes.json();
+        let currentKp = NaN;
+        const last = obsData[obsData.length - 1];
+
+        if (last && !Array.isArray(last) && last.Kp !== undefined) {
+          currentKp = parseFloat(last.Kp);
+        } else if (Array.isArray(last) && last.length >= 2) {
+          currentKp = parseFloat(last[1]);
+        }
+
+        if (isNaN(currentKp)) {
+          for (let i = obsData.length - 1; i >= 0; i--) {
+            const item = obsData[i];
+            if (item && typeof item === 'object' && !Array.isArray(item) && item.Kp !== undefined) {
+              currentKp = parseFloat(item.Kp);
+              break;
+            }
+          }
+        }
+
+        const sCard = document.getElementById('storm-card');
+        sCard.className = "card";
+        const desc = getKpDescription(currentKp);
+        if (currentKp < 4) sCard.classList.add("status-good");
+        else if (currentKp < 5) sCard.classList.add("status-warn");
+        else sCard.classList.add("status-bad");
+        document.getElementById('storm-status').innerText = desc.text;
+        document.getElementById('storm-desc').innerText = isNaN(currentKp)
+          ? "Не удалось определить Kp"
+          : `Сейчас Kp = ${currentKp.toFixed(1)} (${desc.text.toLowerCase()})`;
+
+        const forecastRes = await fetch(`${NOAA_HOST}/products/noaa-planetary-k-index-forecast.json`);
+        const forecastData = await forecastRes.json();
+        const hourlyContainer = document.getElementById('storm-hourly');
+        hourlyContainer.innerHTML = '';
+        const now = new Date();
+        const thresholdTime = new Date(now.getTime() - 3 * 60 * 60 * 1000);
+        const tomorrow = new Date(now);
+        tomorrow.setDate(now.getDate() + 1);
+        let count = 0;
+
+        for (let i = 1; i < forecastData.length; i++) {
+          if (count >= 10) break;
+          const row = forecastData[i];
+          let timeTag, kpVal;
+
+          if (row && !Array.isArray(row) && row.time_tag !== undefined) {
+            timeTag = row.time_tag;
+            kpVal = parseFloat(row.kp !== undefined ? row.kp : row.Kp);
+          } else if (Array.isArray(row)) {
+            timeTag = row[0];
+            kpVal = parseFloat(row[1]);
+          } else {
+            continue;
+          }
+
+          const timeDate = parseNoaaUtcDate(timeTag);
+          if (!timeDate || isNaN(kpVal) || timeDate < thresholdTime) continue;
+
+          const mskTime = new Date(timeDate.toLocaleString("en-US", { timeZone: "Europe/Moscow" }));
+          const hours = mskTime.getHours().toString().padStart(2, '0');
+          const minutes = mskTime.getMinutes().toString().padStart(2, '0');
+          let dayLabel = "";
+          if (mskTime.getDate() === now.getDate()) dayLabel = "Сегодня";
+          else if (mskTime.getDate() === tomorrow.getDate()) dayLabel = "Завтра";
+          else dayLabel = mskTime.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+
+          const kpDesc = getKpDescription(kpVal);
+          const rowEl = document.createElement('div');
+          rowEl.className = 'storm-hour-row';
+          rowEl.innerHTML = `<span class="storm-hour-time">${dayLabel} ${hours}:${minutes}</span> <span class="storm-hour-kp ${kpDesc.cls}">Kp ${kpVal.toFixed(1)}</span> <span class="storm-hour-desc ${kpDesc.cls}">${kpDesc.text}</span>`;
+          hourlyContainer.appendChild(rowEl);
+          count++;
+        }
+
+        if (hourlyContainer.children.length === 0) {
+          hourlyContainer.innerHTML = 'Прогноз по часам пока недоступен';
+        }
+
+        return currentKp;
+      } catch (e) {
+        document.getElementById('storm-status').innerText = "Нет данных";
+        document.getElementById('storm-desc').innerText = "Не удалось загрузить магнитные бури";
+        return NaN;
+      }
+    }
+
+    async function translateToRu(text) {
+      if (!text) return "";
+      try {
+        const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+        const chunks = [];
+        let currentChunk = "";
+
+        for (const s of sentences) {
+          if ((currentChunk + s).length > 420 && currentChunk.length > 0) {
+            chunks.push(currentChunk.trim());
+            currentChunk = s;
+          } else {
+            currentChunk += " " + s;
+          }
+        }
+        if (currentChunk.trim().length > 0) {
+          chunks.push(currentChunk.trim());
+        }
+
+        const translatedParts = [];
+        for (const chunk of chunks) {
+          const res = await fetch(`${TRANSLATE_HOST}/get?q=${encodeURIComponent(chunk)}&langpair=en|ru`);
+          const json = await res.json();
+          const part = json?.responseData?.translatedText;
+          translatedParts.push(part && json?.responseStatus === 200 ? part : chunk);
+        }
+
+        return translatedParts.join(" ");
+      } catch (e) {
+        return text;
+      }
+    }
+
+    function getLocalFallbackHoro(sign) {
+      const todaySeed = new Date().getDate() + (sign === 'libra' ? 7 : 1);
+      const pool = [
+        "Сегодня благоприятный день для спокойных домашних дел, общения с близкими и восстановления сил. Не торопите события — важные решения придут сами.",
+        "День подойдёт для наведения порядка в делах и планах. Прислушайтесь к самочувствию и не перегружайте себя лишними заботами.",
+        "Хорошее время для прогулки на свежем воздухе, тёплого разговора и небольших приятных покупок. Вечером полезно отдохнуть в тишине.",
+        "Сегодня стоит проявить терпение в мелочах и больше внимания уделить своему настроению. Неожиданная добрая весть поднимет тонус."
+      ];
+      return pool[todaySeed % pool.length];
+    }
+
+    async function loadHoro(sign, elementId, srcId) {
+      const el = document.getElementById(elementId);
+      const srcEl = document.getElementById(srcId);
+      const cacheKey = `horo_ninjas_${sign}_${getMskDateStr(new Date())}`;
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        el.innerText = cached;
+        srcEl.innerText = "Источник: API Ninjas (из кэша на сегодня)";
+        return;
+      }
+
+      el.innerText = "Загружаю гороскоп...";
+      srcEl.innerText = "";
+
+      try {
+        const url = `${NINJAS_HOST}/v1/horoscope?zodiac=${sign}`;
+        const res = await fetch(url, {
+          headers: { 'X-Api-Key': NINJAS_API_KEY }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        const rawText = json?.horoscope;
+        if (!rawText) throw new Error('Пустой ответ');
+
+        const translatedText = await translateToRu(rawText);
+        localStorage.setItem(cacheKey, translatedText);
+        el.innerText = translatedText;
+        srcEl.innerText = "Источник: API Ninjas";
+      } catch (e) {
+        el.innerText = getLocalFallbackHoro(sign);
+        srcEl.innerText = "Источник: офлайн-прогноз (" + e.message + ")";
+      }
+    }
+
+    function buildAdvice(temp, feelsLike, desc, pressureMm, kp) {
+      const advice = [];
+      if (feelsLike <= 0) advice.push("Одевайтесь теплее — на улице холодно.");
+      else if (feelsLike >= 25) advice.push("На улице жарко, пейте больше воды.");
+      else advice.push("Погода комфортная для прогулки.");
+
+      if (pressureMm < 740) advice.push("Пониженное давление — возможна слабость, берегите себя.");
+      else if (pressureMm > 760) advice.push("Повышенное давление — следите за самочувствием.");
+      else advice.push("Давление в норме.");
+
+      if (!isNaN(kp) && kp >= 5) advice.push("Магнитные бури — метеозависимым стоит быть внимательнее.");
+      else advice.push("Геомагнитный фон спокойный.");
+
+      return advice.join(" ");
+    }
+
+    async function loadAllData() {
+      updateDate();
+      document.getElementById('weather-desc').innerText = "Обновляю...";
+      document.getElementById('advice-text').innerText = "Собираю информацию о погоде...";
+
+      const weather = await loadWeather();
+      const kp = await loadStorms();
+      await loadHoro('aries', 'horo-common', 'horo-common-src');
+      await loadHoro('libra', 'horo-libra', 'horo-libra-src');
+
+      if (weather) {
+        const { temp, feelsLike, desc, pressureMm } = weather;
+        const advice = buildAdvice(temp, feelsLike, desc, pressureMm, kp);
+        document.getElementById('advice-text').innerText = advice;
+      } else {
+        document.getElementById('advice-text').innerText = "Не удалось получить данные о погоде.";
+      }
+    }
+
+    loadAllData();
+  </script>
+</body>
+</html>
