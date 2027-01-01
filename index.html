@@ -95,14 +95,14 @@
         }
 
         .metric-label {
-            font-size: 13px;
-            color: #64748b;
+            font-size: 14px;
+            color: #475569;
             font-weight: 600;
             margin-bottom: 3px;
         }
 
         .metric-val {
-            font-size: 18px;
+            font-size: 19px;
             font-weight: 800;
             color: #0f172a;
         }
@@ -159,6 +159,32 @@
             border: 2px solid #90caf9;
         }
 
+        .btn-toggle-table {
+            width: 100%;
+            margin-top: 12px;
+            padding: 13px 14px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #0d47a1;
+            background: #f0f7ff;
+            border: 2px solid #bbdefb;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .btn-toggle-table:active {
+            transform: scale(0.99);
+        }
+
+        .updated-at {
+            text-align: center;
+            font-size: 15px;
+            font-weight: 600;
+            color: #475569;
+            margin-top: -6px;
+            margin-bottom: 6px;
+        }
+
         .advice-box {
             font-size: 21px;
             line-height: 1.4;
@@ -192,8 +218,8 @@
         }
 
         .forecast-desc {
-            color: #555;
-            font-size: 16px;
+            color: #3f3f46;
+            font-size: 17px;
             flex: 1;
             text-align: center;
         }
@@ -208,25 +234,39 @@
         .hourly-table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 660px;
-            font-size: 15px;
+            min-width: 0;
+            font-size: 16px;
+        }
+
+        .table-wrap.show-all .hourly-table {
+            min-width: 680px;
+        }
+
+        .hourly-table th.extra-col,
+        .hourly-table td.extra-col {
+            display: none;
+        }
+
+        .table-wrap.show-all .hourly-table th.extra-col,
+        .table-wrap.show-all .hourly-table td.extra-col {
+            display: table-cell;
         }
 
         .hourly-table th {
             text-align: left;
-            font-size: 12px;
+            font-size: 14px;
             font-weight: 800;
-            color: #475569;
+            color: #334155;
             text-transform: uppercase;
-            padding: 8px 6px;
+            padding: 9px 6px;
             border-bottom: 2px solid #cbd5e1;
             background: #f8fafc;
             white-space: nowrap;
         }
 
         .hourly-table td {
-            padding: 9px 6px;
-            border-bottom: 1px solid #f1f5f9;
+            padding: 10px 6px;
+            border-bottom: 1px solid #e2e8f0;
             white-space: nowrap;
             color: #1e293b;
         }
@@ -278,7 +318,7 @@
         .storm-hour-desc {
             flex: 1;
             text-align: right;
-            font-size: 15px;
+            font-size: 16px;
         }
 
         .storm-good {
@@ -311,8 +351,8 @@
         }
 
         .source-tag {
-            font-size: 13px;
-            color: #888;
+            font-size: 14px;
+            color: #52525b;
             margin-top: 10px;
             font-weight: 500;
         }
@@ -353,9 +393,9 @@
         }
 
         .pressure-panel-title {
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 800;
-            color: #475569;
+            color: #334155;
             text-transform: uppercase;
             letter-spacing: 0.4px;
         }
@@ -380,9 +420,9 @@
         }
 
         .pressure-panel-desc {
-            font-size: 15px;
+            font-size: 17px;
             font-weight: 600;
-            color: #334155;
+            color: #1e293b;
             margin-top: 4px;
         }
 
@@ -396,21 +436,21 @@
         }
 
         .pressure-item {
-            background: rgba(255, 255, 255, 0.72);
-            border: 1px solid rgba(0, 0, 0, 0.09);
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(0, 0, 0, 0.1);
             border-radius: 10px;
-            padding: 8px 10px;
+            padding: 9px 10px;
         }
 
         .pressure-item-label {
-            font-size: 12px;
-            color: #475569;
+            font-size: 14px;
+            color: #334155;
             font-weight: 600;
             margin-bottom: 2px;
         }
 
         .pressure-item-val {
-            font-size: 16px;
+            font-size: 18px;
             font-weight: 800;
             color: #0f172a;
         }
@@ -450,7 +490,7 @@
         }
 
         .lucky-label {
-            font-size: 13px;
+            font-size: 14px;
             color: var(--horo-accent, #6a1b9a);
             font-weight: 700;
             margin-bottom: 3px;
@@ -499,31 +539,38 @@
         <div class="source-tag" id="weather-source"></div>
     </div>
 
-    <!-- Погода по часам — подписанная таблица со всеми данными -->
+    <!-- Совет на сегодня (сразу под текущей погодой) -->
+    <div class="card" style="background: #fffde7; border-color: #fff59d;">
+        <div class="card-title">💡 Совет на сегодня</div>
+        <div class="advice-box" id="advice-text">Собираю информацию о погоде...</div>
+    </div>
+
+    <!-- Погода по часам — по умолчанию 4 главных столбца без прокрутки -->
     <div class="card">
         <div class="card-title">🕐 Погода на сегодня по часам</div>
-        <div class="table-wrap">
+        <div class="table-wrap" id="hourly-table-wrap">
             <table class="hourly-table">
                 <thead>
                     <tr>
                         <th>Время</th>
                         <th>Небо</th>
                         <th>Темп.</th>
-                        <th>Ощущ.</th>
+                        <th class="extra-col">Ощущ.</th>
                         <th>Осадки</th>
-                        <th>Влажн.</th>
-                        <th>Ветер / Порывы</th>
-                        <th>Давление</th>
-                        <th>Облачн.</th>
+                        <th class="extra-col">Влажн.</th>
+                        <th class="extra-col">Ветер / Порывы</th>
+                        <th class="extra-col">Давление</th>
+                        <th class="extra-col">Облачн.</th>
                     </tr>
                 </thead>
                 <tbody id="hourly-list">
                     <tr>
-                        <td colspan="9">Загружаю почасовой прогноз...</td>
+                        <td colspan="4">Загружаю почасовой прогноз...</td>
                     </tr>
                 </tbody>
             </table>
         </div>
+        <button type="button" class="btn-toggle-table" id="hourly-toggle-btn" onclick="toggleHourlyDetails()">Показать все параметры</button>
     </div>
 
     <!-- Прогноз на 3 дня -->
@@ -551,12 +598,6 @@
         </div>
     </div>
 
-    <!-- Совет -->
-    <div class="card" style="background: #fffde7; border-color: #fff59d;">
-        <div class="card-title">💡 Совет на сегодня</div>
-        <div class="advice-box" id="advice-text">Собираю информацию о погоде...</div>
-    </div>
-
     <!-- Общий фон дня (Солнце и Луна) -->
     <div class="card day-bg-card" id="day-bg-card">
         <div class="card-title">🌅 Общий фон дня</div>
@@ -575,6 +616,7 @@
 
     <!-- Кнопка обновления -->
     <button class="btn btn-refresh" onclick="loadAllData()">🔄 Обновить данные</button>
+    <div class="updated-at" id="last-updated"></div>
 
     <script>
         const LAT = 54.0319;
@@ -843,12 +885,12 @@
                     { text: item.time, cls: 'col-time' },
                     { text: item.desc, cls: '' },
                     { text: formatSignedTemp(item.temp), cls: 'col-temp' },
-                    { text: formatSignedTemp(item.feelsLike), cls: '' },
+                    { text: formatSignedTemp(item.feelsLike), cls: 'extra-col' },
                     { text: item.precipText, cls: 'col-precip' },
-                    { text: item.humidityText, cls: '' },
-                    { text: item.windText, cls: '' },
-                    { text: item.pressureText, cls: '' },
-                    { text: item.cloudText, cls: '' }
+                    { text: item.humidityText, cls: 'extra-col' },
+                    { text: item.windText, cls: 'extra-col' },
+                    { text: item.pressureText, cls: 'extra-col' },
+                    { text: item.cloudText, cls: 'extra-col' }
                 ];
                 for (const c of cells) {
                     const td = document.createElement('td');
@@ -860,8 +902,41 @@
             }
 
             if (hourlyList.children.length === 0) {
-                hourlyList.innerHTML = '<tr><td colspan="9">На сегодня прогноз закончился</td></tr>';
+                hourlyList.innerHTML = '<tr><td colspan="4">На сегодня прогноз закончился</td></tr>';
             }
+        }
+
+        function toggleHourlyDetails() {
+            const wrap = document.getElementById('hourly-table-wrap');
+            const btn = document.getElementById('hourly-toggle-btn');
+            if (!wrap || !btn) return;
+            const expanded = wrap.classList.toggle('show-all');
+            btn.textContent = expanded ? 'Скрыть лишние столбцы' : 'Показать все параметры';
+        }
+
+        function formatUpdatedTime(dateObj) {
+            const msk = getMskParts(dateObj);
+            const h = String(msk.hour).padStart(2, '0');
+            const m = String(msk.minute).padStart(2, '0');
+            const todayStr = getMskDateStr(new Date());
+            if (msk.dateStr === todayStr) {
+                return `сегодня в ${h}:${m} (МСК)`;
+            }
+            const dayText = dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
+            return `${dayText} в ${h}:${m} (МСК)`;
+        }
+
+        function updateLastUpdatedText(weatherPayload) {
+            const el = document.getElementById('last-updated');
+            if (!el) return;
+            if (!weatherPayload) {
+                el.textContent = `Последняя попытка: ${formatUpdatedTime(new Date())}`;
+                return;
+            }
+            const ts = weatherPayload.updatedAt ? new Date(weatherPayload.updatedAt) : new Date();
+            const safeDate = isNaN(ts.getTime()) ? new Date() : ts;
+            const cacheNote = weatherPayload.fromCache ? ' (из кэша)' : '';
+            el.textContent = `Обновлено: ${formatUpdatedTime(safeDate)}${cacheNote}`;
         }
 
         async function fetchFromOpenMeteo() {
@@ -958,6 +1033,8 @@
                     desc: getWeatherText(data.hourly.weather_code[i]),
                     temp: data.hourly.temperature_2m[i],
                     feelsLike: data.hourly.apparent_temperature[i],
+                    precipProb: prob,
+                    precipMm: mm,
                     precipText: `${prob}% (${mm} мм)`,
                     humidityText: `${data.hourly.relative_humidity_2m[i]}%`,
                     windText: `${wSpeed}/${wGust} м/с ${wDir}`,
@@ -966,7 +1043,23 @@
                 });
             }
 
-            return { temp, feelsLike, desc, pressureMm, pressureMslMm, pressureIsSeaLevelOnly: false, currentMetrics, dailyList, hourlyListItems, sourceName: "Open-Meteo" };
+            return {
+                temp,
+                feelsLike,
+                desc,
+                pressureMm,
+                pressureMslMm,
+                pressureIsSeaLevelOnly: false,
+                windSpeed: Number(cur.wind_speed_10m) || 0,
+                windGust: Number(cur.wind_gusts_10m) || 0,
+                precipNow: Number(cur.precipitation) || 0,
+                updatedAt: new Date().toISOString(),
+                fromCache: false,
+                currentMetrics,
+                dailyList,
+                hourlyListItems,
+                sourceName: "Open-Meteo"
+            };
         }
 
         async function fetchFromMetNo() {
@@ -1021,6 +1114,8 @@
                         desc: getMetNoText(sCode),
                         temp: t,
                         feelsLike: t,
+                        precipProb: precipMm > 0 ? 70 : 0,
+                        precipMm,
                         precipText: `${precipMm} мм`,
                         humidityText: `${Math.round(det.relative_humidity)}%`,
                         windText: `${Math.round(det.wind_speed)} м/с ${getWindDirectionText(det.wind_from_direction)}`,
@@ -1033,7 +1128,23 @@
             const dayKeys = Object.keys(byDay).sort().slice(0, 3);
             const dailyList = dayKeys.map(k => byDay[k]);
 
-            return { temp, feelsLike, desc, pressureMm, pressureMslMm: pressureMm, pressureIsSeaLevelOnly: true, currentMetrics, dailyList, hourlyListItems, sourceName: "MET Norway (Yr.no)" };
+            return {
+                temp,
+                feelsLike,
+                desc,
+                pressureMm,
+                pressureMslMm: pressureMm,
+                pressureIsSeaLevelOnly: true,
+                windSpeed: Number(details.wind_speed) || 0,
+                windGust: 0,
+                precipNow: Number(nowItem.data.next_1_hours?.details?.precipitation_amount) || 0,
+                updatedAt: new Date().toISOString(),
+                fromCache: false,
+                currentMetrics,
+                dailyList,
+                hourlyListItems,
+                sourceName: "MET Norway (Yr.no)"
+            };
         }
 
         async function loadWeather() {
@@ -1061,6 +1172,7 @@
                 try {
                     const payload = JSON.parse(cached);
                     payload.sourceName = payload.sourceName + " (из кэша)";
+                    payload.fromCache = true;
                     renderWeatherUI(payload);
                     return payload;
                 } catch (e) { }
@@ -1777,11 +1889,32 @@
             }
         }
 
-        function buildAdvice(temp, feelsLike, desc, pressureMm, kp, pressureIsSeaLevelOnly) {
+        function buildAdvice(weather, kp) {
+            const { temp, feelsLike, desc, pressureMm, pressureIsSeaLevelOnly, windSpeed = 0, windGust = 0, precipNow = 0, hourlyListItems = [] } = weather;
             const advice = [];
-            if (feelsLike <= 0) advice.push("Одевайтесь теплее — на улице холодно.");
-            else if (feelsLike >= 25) advice.push("На улице жарко, пейте больше воды.");
+
+            if (feelsLike <= -10) advice.push("На улице сильный мороз — одевайтесь очень тепло и не задерживайтесь долго.");
+            else if (feelsLike <= 0) advice.push("Одевайтесь теплее — на улице холодно.");
+            else if (feelsLike >= 25) advice.push("На улице жарко — пейте больше воды и берегитесь солнцепёка.");
             else advice.push("Погода комфортная для прогулки.");
+
+            const descLow = (desc || '').toLowerCase();
+            const isSlipperyTemp = (temp >= -3 && temp <= 2) || (feelsLike >= -3 && feelsLike <= 2);
+            const hasWetPrecip = precipNow > 0 || descLow.includes('дождь') || descLow.includes('снег') || descLow.includes('ливень');
+            if (isSlipperyTemp || (hasWetPrecip && temp <= 2)) {
+                advice.push("Возможен гололёд — идите осторожнее и выберите нескользкую обувь.");
+            }
+
+            const soonHours = Array.isArray(hourlyListItems) ? hourlyListItems.slice(0, 6) : [];
+            const soonRainRisk = soonHours.some(h => (h && ((h.precipProb ?? 0) >= 60 || (h.precipMm ?? 0) > 0.2)));
+            if (hasWetPrecip || soonRainRisk) {
+                if (temp <= 1) advice.push("Ожидается снег — лучше надеть капюшон или головной убор.");
+                else advice.push("Возможен дождь — захватите зонт.");
+            }
+
+            if (windGust >= 12 || windSpeed >= 8) {
+                advice.push("Ветрено — наденьте шарф и застегнитесь плотнее.");
+            }
 
             const lowNorm = pressureIsSeaLevelOnly ? 750 : 740;
             const highNorm = pressureIsSeaLevelOnly ? 775 : 760;
@@ -1790,6 +1923,7 @@
             else advice.push("Давление в норме.");
 
             if (!isNaN(kp) && kp >= 5) advice.push("Магнитные бури — метеозависимым стоит быть внимательнее.");
+            else if (!isNaN(kp) && kp >= 4) advice.push("Небольшое возмущение магнитного поля — лучше избегать переутомления.");
             else advice.push("Геомагнитный фон спокойный.");
 
             return advice.join(" ");
@@ -1812,15 +1946,16 @@
                 const [weather, kp] = await Promise.all([weatherPromise, stormsPromise]);
 
                 if (weather) {
-                    const { temp, feelsLike, desc, pressureMm, pressureIsSeaLevelOnly } = weather;
-                    document.getElementById('advice-text').innerText = buildAdvice(temp, feelsLike, desc, pressureMm, kp, pressureIsSeaLevelOnly);
+                    document.getElementById('advice-text').innerText = buildAdvice(weather, kp);
                 } else {
                     document.getElementById('advice-text').innerText = "Не удалось получить данные о погоде.";
                 }
+                updateLastUpdatedText(weather);
 
                 await Promise.all([dayBgPromise, horoPromise]);
             } catch (e) {
                 document.getElementById('advice-text').innerText = "Не удалось обновить часть данных. Попробуйте ещё раз.";
+                updateLastUpdatedText(null);
             } finally {
                 isLoadingAll = false;
             }
