@@ -1823,9 +1823,7 @@
 
         async function fetchHoroFromPrimary(sign) {
             const url = `${HORO_PRIMARY_HOST}/api/v1/get-horoscope/all?period=daily`;
-            const json = await fetchJsonWithTimeout(url, REQUEST_TIMEOUT_MS, {
-                headers: { 'Accept': 'application/json' }
-            });
+            const json = await fetchJsonWithTimeout(url, REQUEST_TIMEOUT_MS);
             const list = json?.data?.horoscopes;
             if (!Array.isArray(list)) {
                 throw new Error('пустой ответ');
@@ -1845,9 +1843,7 @@
 
         async function fetchHoroFromBackup(sign) {
             const url = `${HORO_BACKUP_HOST}/sandbox/astrology/horoscope/${encodeURIComponent(sign)}`;
-            const json = await fetchJsonWithTimeout(url, REQUEST_TIMEOUT_MS, {
-                headers: { 'Accept': 'application/json' }
-            });
+            const json = await fetchJsonWithTimeout(url, REQUEST_TIMEOUT_MS);
             const d = json?.data;
             const rawText = d && typeof d.prediction === 'string' ? d.prediction.trim() : '';
             if (!rawText) {
@@ -1863,14 +1859,32 @@
         }
 
         function getLocalFallbackHoro(sign) {
-            const todaySeed = getMskParts(new Date()).dateObj.getDate() + (sign === 'libra' ? 7 : 1);
+            const msk = getMskParts(new Date()).dateObj;
+            const dayHash = msk.getFullYear() * 372 + (msk.getMonth() + 1) * 31 + msk.getDate() + (sign === 'libra' ? 7 : 1);
             const pool = [
                 "Сегодня благоприятный день для спокойных домашних дел, общения с близкими и восстановления сил. Не торопите события — важные решения придут сами.",
                 "День подойдёт для наведения порядка в делах и планах. Прислушайтесь к самочувствию и не перегружайте себя лишними заботами.",
                 "Хорошее время для прогулки на свежем воздухе, тёплого разговора и небольших приятных покупок. Вечером полезно отдохнуть в тишине.",
                 "Сегодня стоит проявить терпение в мелочах и больше внимания уделить своему настроению. Неожиданная добрая весть поднимет тонус."
             ];
-            return pool[todaySeed % pool.length];
+            const colorPool = [
+                { name: 'Emerald', hex: '#2e7d32' },
+                { name: 'Indigo', hex: '#524792' },
+                { name: 'Teal', hex: '#00897b' },
+                { name: 'Amber', hex: '#ffb300' },
+                { name: 'Sky Blue', hex: '#4fc3f7' },
+                { name: 'Lavender', hex: '#b39ddb' },
+                { name: 'Coral', hex: '#ff7043' },
+                { name: 'Pink', hex: '#ec407a' }
+            ];
+            const numA = (dayHash % 18) + 2;
+            const numB = ((dayHash * 7) % 25) + 21;
+            const numC = ((dayHash * 13) % 40) + 47;
+            return {
+                text: pool[dayHash % pool.length],
+                luckyNumbers: [numA, numB, numC],
+                luckyColor: colorPool[(dayHash * 3) % colorPool.length]
+            };
         }
 
         async function loadHoro(sign, elementId, srcId) {
@@ -1947,8 +1961,9 @@
             }
 
             if (!horoData) {
-                el.innerText = getLocalFallbackHoro(sign);
-                renderHoroLucky([], null);
+                const fallback = getLocalFallbackHoro(sign);
+                el.innerText = fallback.text;
+                renderHoroLucky(fallback.luckyNumbers, fallback.luckyColor);
                 if (srcEl) {
                     srcEl.innerText = `Источник: резервный прогноз (${errors.join(', ')})`;
                 }
