@@ -294,12 +294,14 @@
         }
 
         .horo-card {
-            background: #f3e5f5;
-            border-color: #ce93d8;
+            background: var(--horo-bg, #f3e5f5);
+            border-color: var(--horo-border, #ce93d8);
+            transition: background-color 0.4s ease, border-color 0.4s ease;
         }
 
         .horo-card .card-title {
-            color: #6a1b9a;
+            color: var(--horo-accent, #6a1b9a);
+            transition: color 0.4s ease;
         }
 
         .horo-text {
@@ -314,6 +316,162 @@
             margin-top: 10px;
             font-weight: 500;
         }
+
+        .current-grid .metric-box:last-child:nth-child(odd) {
+            grid-column: 1 / -1;
+        }
+
+        .pressure-panel {
+            margin-top: 14px;
+            padding: 14px;
+            border-radius: 14px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+        }
+
+        .pressure-panel.status-good {
+            background-color: #e8f5e9;
+            border-color: #66bb6a;
+        }
+
+        .pressure-panel.status-warn {
+            background-color: #fff8e1;
+            border-color: #ffa726;
+        }
+
+        .pressure-panel.status-bad {
+            background-color: #ffebee;
+            border-color: #ef5350;
+        }
+
+        .pressure-panel-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pressure-panel-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .pressure-panel-val {
+            font-size: 26px;
+            font-weight: 800;
+            color: #111;
+            line-height: 1.1;
+        }
+
+        .pressure-panel.status-good .pressure-panel-val {
+            color: #1b5e20;
+        }
+
+        .pressure-panel.status-warn .pressure-panel-val {
+            color: #e65100;
+        }
+
+        .pressure-panel.status-bad .pressure-panel-val {
+            color: #b71c1c;
+        }
+
+        .pressure-panel-desc {
+            font-size: 15px;
+            font-weight: 600;
+            color: #334155;
+            margin-top: 4px;
+        }
+
+        .pressure-meta {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        .pressure-item {
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(0, 0, 0, 0.09);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        .pressure-item-label {
+            font-size: 12px;
+            color: #475569;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .pressure-item-val {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .day-bg-card {
+            background: #e8f4fd;
+            border-color: #90caf9;
+        }
+
+        .day-bg-card .card-title {
+            color: #0d47a1;
+        }
+
+        .day-bg-summary {
+            font-size: 19px;
+            font-weight: 600;
+            color: #1e293b;
+            line-height: 1.4;
+        }
+
+        .horo-lucky {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--horo-divider, rgba(106, 27, 154, 0.18));
+        }
+
+        .lucky-box {
+            flex: 1;
+            min-width: 140px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid var(--horo-border, #ce93d8);
+            border-radius: 12px;
+            padding: 9px 12px;
+        }
+
+        .lucky-label {
+            font-size: 13px;
+            color: var(--horo-accent, #6a1b9a);
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .lucky-val {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--horo-text-strong, #2e1065);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, 0.25);
+            flex-shrink: 0;
+        }
     </style>
 </head>
 
@@ -324,11 +482,19 @@
         <div class="date-text" id="current-date">Загрузка даты...</div>
     </div>
 
-    <!-- Погода сейчас (все доступные параметры) -->
+    <!-- Погода сейчас (включая давление) -->
     <div class="card">
         <div class="card-title">🌡️ Погода сейчас</div>
         <div class="big-value" id="temp">-- °C</div>
         <div class="sub-value" id="weather-desc">Загружаю данные...</div>
+        <div class="pressure-panel" id="pressure-card">
+            <div class="pressure-panel-head">
+                <span class="pressure-panel-title">🧭 Давление</span>
+                <span class="pressure-panel-val" id="pressure">-- мм</span>
+            </div>
+            <div class="pressure-panel-desc" id="pressure-desc">Норма у земли: 740–760 мм</div>
+            <div class="pressure-meta" id="pressure-details"></div>
+        </div>
         <div class="current-grid" id="current-details"></div>
         <div class="source-tag" id="weather-source"></div>
     </div>
@@ -373,13 +539,6 @@
         </div>
     </div>
 
-    <!-- Давление -->
-    <div class="card" id="pressure-card">
-        <div class="card-title">🧭 Давление</div>
-        <div class="big-value" id="pressure">-- мм</div>
-        <div class="sub-value" id="pressure-desc">Норма: 745–755 мм</div>
-    </div>
-
     <!-- Магнитные бури -->
     <div class="card" id="storm-card">
         <div class="card-title">🧲 Магнитные бури</div>
@@ -398,17 +557,19 @@
         <div class="advice-box" id="advice-text">Собираю информацию о погоде...</div>
     </div>
 
-    <!-- Гороскоп общий -->
-    <!-- <div class="card horo-card">
-    <div class="card-title">✨ Общий гороскоп на сегодня</div>
-    <div class="horo-text" id="horo-common">Загружаю гороскоп...</div>
-    <div class="source-tag" id="horo-common-src"></div>
-  </div> -->
+    <!-- Общий фон дня (Солнце и Луна) -->
+    <div class="card day-bg-card" id="day-bg-card">
+        <div class="card-title">🌅 Общий фон дня</div>
+        <div class="day-bg-summary" id="day-bg-summary">Загружаю данные о Солнце и Луне...</div>
+        <div class="current-grid" id="day-bg-details"></div>
+        <div class="source-tag" id="day-bg-src"></div>
+    </div>
 
     <!-- Гороскоп для Весов -->
-    <div class="card horo-card">
+    <div class="card horo-card" id="horo-libra-card">
         <div class="card-title">♎ Гороскоп для Весов</div>
         <div class="horo-text" id="horo-libra">Загружаю гороскоп для Весов...</div>
+        <div class="horo-lucky" id="horo-libra-lucky" style="display: none;"></div>
         <div class="source-tag" id="horo-libra-src"></div>
     </div>
 
@@ -448,9 +609,8 @@
             }
         }
 
-        function cleanupOldHoroCache(sign, todayStr) {
+        function cleanupOldCacheByPrefix(prefix, todayStr) {
             try {
-                const prefix = `horo_cache_${sign}_`;
                 const keysToRemove = [];
                 for (let i = 0; i < localStorage.length; i++) {
                     const key = localStorage.key(i);
@@ -462,6 +622,11 @@
                     localStorage.removeItem(key);
                 }
             } catch (e) { }
+        }
+
+        function cleanupOldHoroCache(sign, todayStr) {
+            cleanupOldCacheByPrefix(`horo_cache_${sign}_`, '');
+            cleanupOldCacheByPrefix(`horo_cache_v2_${sign}_`, todayStr);
         }
 
         async function fetchJsonWithTimeout(url, timeoutMs = REQUEST_TIMEOUT_MS, options = {}) {
@@ -577,7 +742,7 @@
         }
 
         function renderWeatherUI(payload) {
-            const { temp, feelsLike, desc, pressureMm, currentMetrics, dailyList, hourlyListItems, sourceName } = payload;
+            const { temp, feelsLike, desc, pressureMm, pressureMslMm, pressureIsSeaLevelOnly, currentMetrics, dailyList, hourlyListItems, sourceName } = payload;
 
             const sign = temp > 0 ? "+" : "";
             const feelsSign = feelsLike > 0 ? "+" : "";
@@ -603,18 +768,61 @@
                 }
             }
 
-            document.getElementById('pressure').innerText = `${pressureMm} мм рт. ст.`;
             const pCard = document.getElementById('pressure-card');
-            pCard.className = "card";
-            if (pressureMm < 740) {
-                pCard.classList.add("status-warn");
-                document.getElementById('pressure-desc').innerText = "Пониженное давление";
-            } else if (pressureMm > 760) {
-                pCard.classList.add("status-warn");
-                document.getElementById('pressure-desc').innerText = "Повышенное давление";
+            const pressureDetailsEl = document.getElementById('pressure-details');
+            pCard.className = "pressure-panel";
+            pressureDetailsEl.innerHTML = '';
+
+            const seaLevelVal = (pressureMslMm !== undefined && pressureMslMm !== null && !isNaN(pressureMslMm))
+                ? pressureMslMm
+                : pressureMm;
+
+            document.getElementById('pressure').innerText = `${pressureMm} мм рт. ст.`;
+            if (pressureIsSeaLevelOnly) {
+                if (pressureMm < 750) {
+                    pCard.classList.add("status-warn");
+                    document.getElementById('pressure-desc').innerText = "На уровне моря — пониженное";
+                } else if (pressureMm > 775) {
+                    pCard.classList.add("status-warn");
+                    document.getElementById('pressure-desc').innerText = "На уровне моря — повышенное";
+                } else {
+                    pCard.classList.add("status-good");
+                    document.getElementById('pressure-desc').innerText = "На уровне моря — в норме";
+                }
             } else {
-                pCard.classList.add("status-good");
-                document.getElementById('pressure-desc').innerText = "Давление в норме";
+                if (pressureMm < 740) {
+                    pCard.classList.add("status-warn");
+                    document.getElementById('pressure-desc').innerText = "У поверхности земли — пониженное";
+                } else if (pressureMm > 760) {
+                    pCard.classList.add("status-warn");
+                    document.getElementById('pressure-desc').innerText = "У поверхности земли — повышенное";
+                } else {
+                    pCard.classList.add("status-good");
+                    document.getElementById('pressure-desc').innerText = "У поверхности земли — в норме";
+                }
+            }
+
+            const pItems = [];
+            if (!pressureIsSeaLevelOnly) {
+                pItems.push({ label: 'Фактическое (у земли)', value: `${pressureMm} мм` });
+                pItems.push({ label: 'Приведённое (ур. моря)', value: `${seaLevelVal} мм` });
+            } else {
+                pItems.push({ label: 'На уровне моря', value: `${seaLevelVal} мм` });
+                pItems.push({ label: 'У поверхности земли', value: 'нет данных' });
+            }
+
+            for (const p of pItems) {
+                const pBox = document.createElement('div');
+                pBox.className = 'pressure-item';
+                const pLabel = document.createElement('div');
+                pLabel.className = 'pressure-item-label';
+                pLabel.textContent = p.label;
+                const pVal = document.createElement('div');
+                pVal.className = 'pressure-item-val';
+                pVal.textContent = p.value;
+                pBox.appendChild(pLabel);
+                pBox.appendChild(pVal);
+                pressureDetailsEl.appendChild(pBox);
             }
 
             const rows = document.querySelectorAll('.forecast-row');
@@ -714,7 +922,6 @@
                 { label: 'Облачность', value: `${cur.cloud_cover}%` },
                 { label: 'Видимость', value: visKm },
                 { label: 'Осадки сейчас', value: `${cur.precipitation} мм` },
-                { label: 'Давление (ур. моря)', value: `${pressureMslMm} мм` },
                 { label: 'УФ-индекс', value: `${cur.uv_index ?? 0}` },
                 { label: 'Время суток', value: cur.is_day ? 'День ☀️' : 'Ночь 🌙' }
             ];
@@ -759,7 +966,7 @@
                 });
             }
 
-            return { temp, feelsLike, desc, pressureMm, currentMetrics, dailyList, hourlyListItems, sourceName: "Open-Meteo" };
+            return { temp, feelsLike, desc, pressureMm, pressureMslMm, pressureIsSeaLevelOnly: false, currentMetrics, dailyList, hourlyListItems, sourceName: "Open-Meteo" };
         }
 
         async function fetchFromMetNo() {
@@ -826,7 +1033,7 @@
             const dayKeys = Object.keys(byDay).sort().slice(0, 3);
             const dailyList = dayKeys.map(k => byDay[k]);
 
-            return { temp, feelsLike, desc, pressureMm, currentMetrics, dailyList, hourlyListItems, sourceName: "MET Norway (Yr.no)" };
+            return { temp, feelsLike, desc, pressureMm, pressureMslMm: pressureMm, pressureIsSeaLevelOnly: true, currentMetrics, dailyList, hourlyListItems, sourceName: "MET Norway (Yr.no)" };
         }
 
         async function loadWeather() {
@@ -1058,16 +1265,383 @@
             };
         }
 
+        const COLOR_RU_MAP = {
+            'indigo': 'Индиго',
+            'emerald': 'Изумрудный',
+            'purple': 'Фиолетовый',
+            'violet': 'Фиолетовый',
+            'blue': 'Синий',
+            'light blue': 'Голубой',
+            'sky blue': 'Голубой',
+            'royal blue': 'Насыщенный синий',
+            'navy': 'Тёмно-синий',
+            'navy blue': 'Тёмно-синий',
+            'red': 'Красный',
+            'crimson': 'Багровый',
+            'burgundy': 'Бордовый',
+            'maroon': 'Бордовый',
+            'green': 'Зелёный',
+            'olive': 'Оливковый',
+            'mint': 'Мятный',
+            'jade': 'Нефритовый',
+            'teal': 'Бирюзовый',
+            'turquoise': 'Бирюзовый',
+            'aqua': 'Аквамарин',
+            'cyan': 'Голубой',
+            'yellow': 'Жёлтый',
+            'gold': 'Золотой',
+            'golden': 'Золотой',
+            'amber': 'Янтарный',
+            'orange': 'Оранжевый',
+            'peach': 'Персиковый',
+            'coral': 'Коралловый',
+            'pink': 'Розовый',
+            'rose': 'Розовый',
+            'magenta': 'Пурпурный',
+            'lavender': 'Лавандовый',
+            'white': 'Белый',
+            'ivory': 'Слоновая кость',
+            'cream': 'Кремовый',
+            'black': 'Чёрный',
+            'charcoal': 'Графитовый',
+            'gray': 'Серый',
+            'grey': 'Серый',
+            'silver': 'Серебряный',
+            'brown': 'Коричневый',
+            'beige': 'Бежевый',
+            'copper': 'Медный',
+            'bronze': 'Бронзовый',
+            'ruby': 'Рубиновый',
+            'sapphire': 'Сапфировый',
+            'saffron': 'Шафрановый'
+        };
+
+        const COLOR_HEX_FALLBACK = {
+            'indigo': '#524792',
+            'emerald': '#2e7d32',
+            'purple': '#7b1fa2',
+            'violet': '#6a1b9a',
+            'blue': '#1976d2',
+            'sky blue': '#4fc3f7',
+            'navy': '#1a237e',
+            'red': '#c62828',
+            'crimson': '#b71c1c',
+            'green': '#388e3c',
+            'teal': '#00897b',
+            'turquoise': '#26c6da',
+            'yellow': '#fbc02d',
+            'gold': '#d4af37',
+            'amber': '#ffb300',
+            'orange': '#ef6c00',
+            'pink': '#ec407a',
+            'lavender': '#b39ddb',
+            'white': '#ffffff',
+            'black': '#212121',
+            'silver': '#b0bec5',
+            'gray': '#757575',
+            'grey': '#757575',
+            'brown': '#6d4c41',
+            'coral': '#ff7043'
+        };
+
+        function translateColorName(name) {
+            if (!name || typeof name !== 'string') return '';
+            const key = name.trim().toLowerCase();
+            return COLOR_RU_MAP[key] || name.trim();
+        }
+
+        function normalizeLuckyColor(rawColor) {
+            if (!rawColor) return null;
+            if (typeof rawColor === 'string') {
+                const name = rawColor.trim();
+                if (!name) return null;
+                return {
+                    name,
+                    ruName: translateColorName(name),
+                    hex: COLOR_HEX_FALLBACK[name.toLowerCase()] || ''
+                };
+            }
+            if (typeof rawColor === 'object' && rawColor.name) {
+                const name = String(rawColor.name).trim();
+                const rawHex = typeof rawColor.hex === 'string' ? rawColor.hex.trim() : '';
+                const validHex = /^#[0-9a-f]{3,6}$/i.test(rawHex) ? rawHex : (COLOR_HEX_FALLBACK[name.toLowerCase()] || '');
+                return {
+                    name,
+                    ruName: translateColorName(name),
+                    hex: validHex
+                };
+            }
+            return null;
+        }
+
+        function parseHexRgb(hex) {
+            if (typeof hex !== 'string') return null;
+            const clean = hex.trim().replace('#', '');
+            if (/^[0-9a-f]{3}$/i.test(clean)) {
+                return {
+                    r: parseInt(clean[0] + clean[0], 16),
+                    g: parseInt(clean[1] + clean[1], 16),
+                    b: parseInt(clean[2] + clean[2], 16)
+                };
+            }
+            if (/^[0-9a-f]{6}$/i.test(clean)) {
+                return {
+                    r: parseInt(clean.slice(0, 2), 16),
+                    g: parseInt(clean.slice(2, 4), 16),
+                    b: parseInt(clean.slice(4, 6), 16)
+                };
+            }
+            return null;
+        }
+
+        function mixRgb(a, b, amountOfB) {
+            const t = Math.max(0, Math.min(1, amountOfB));
+            const r = Math.round(a.r + (b.r - a.r) * t);
+            const g = Math.round(a.g + (b.g - a.g) * t);
+            const bl = Math.round(a.b + (b.b - a.b) * t);
+            return `rgb(${r}, ${g}, ${bl})`;
+        }
+
+        function applyHoroCardTheme(cardId, colorObj) {
+            const card = document.getElementById(cardId);
+            if (!card || !card.style) return;
+
+            const props = ['--horo-bg', '--horo-border', '--horo-accent', '--horo-divider', '--horo-text-strong'];
+            const rgb = colorObj && colorObj.hex ? parseHexRgb(colorObj.hex) : null;
+            if (!rgb) {
+                for (const prop of props) card.style.removeProperty(prop);
+                return;
+            }
+
+            const lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+            const white = { r: 255, g: 255, b: 255 };
+            const dark = { r: 17, g: 24, b: 39 };
+
+            if (lum > 0.88) {
+                card.style.setProperty('--horo-bg', '#f8fafc');
+                card.style.setProperty('--horo-border', '#cbd5e1');
+                card.style.setProperty('--horo-accent', '#334155');
+                card.style.setProperty('--horo-divider', 'rgba(51, 65, 85, 0.2)');
+                card.style.setProperty('--horo-text-strong', '#0f172a');
+                return;
+            }
+
+            const accentDarken = lum > 0.55 ? 0.5 : (lum > 0.35 ? 0.28 : 0.1);
+            card.style.setProperty('--horo-bg', mixRgb(rgb, white, 0.85));
+            card.style.setProperty('--horo-border', mixRgb(rgb, white, 0.45));
+            card.style.setProperty('--horo-accent', mixRgb(rgb, dark, accentDarken));
+            card.style.setProperty('--horo-divider', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.22)`);
+            card.style.setProperty('--horo-text-strong', mixRgb(rgb, dark, 0.58));
+        }
+
+        function renderHoroLucky(luckyNumbers, luckyColor) {
+            const container = document.getElementById('horo-libra-lucky');
+            const hasNums = Array.isArray(luckyNumbers) && luckyNumbers.length > 0;
+            const colorObj = normalizeLuckyColor(luckyColor);
+
+            applyHoroCardTheme('horo-libra-card', colorObj);
+
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (!hasNums && !colorObj) {
+                container.style.display = 'none';
+                return;
+            }
+
+            if (hasNums) {
+                const box = document.createElement('div');
+                box.className = 'lucky-box';
+                const label = document.createElement('div');
+                label.className = 'lucky-label';
+                label.textContent = 'Счастливые числа';
+                const val = document.createElement('div');
+                val.className = 'lucky-val';
+                val.textContent = luckyNumbers.join(', ');
+                box.appendChild(label);
+                box.appendChild(val);
+                container.appendChild(box);
+            }
+
+            if (colorObj) {
+                const box = document.createElement('div');
+                box.className = 'lucky-box';
+                const label = document.createElement('div');
+                label.className = 'lucky-label';
+                label.textContent = 'Счастливый цвет';
+                const val = document.createElement('div');
+                val.className = 'lucky-val';
+                if (colorObj.hex) {
+                    const dot = document.createElement('span');
+                    dot.className = 'color-dot';
+                    dot.style.backgroundColor = colorObj.hex;
+                    val.appendChild(dot);
+                }
+                const text = document.createElement('span');
+                text.textContent = colorObj.ruName || colorObj.name;
+                val.appendChild(text);
+                box.appendChild(label);
+                box.appendChild(val);
+                container.appendChild(box);
+            }
+
+            container.style.display = 'flex';
+        }
+
+        function formatTimesHourMin(raw) {
+            if (!raw || typeof raw !== 'string') return '—';
+            const m = raw.match(/T(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?/i);
+            if (!m) return '—';
+            let h = parseInt(m[1], 10);
+            const min = m[2];
+            const mer = m[3] ? m[3].toUpperCase() : '';
+            if (mer === 'PM' && h < 12) h += 12;
+            if (mer === 'AM' && h === 12) h = 0;
+            return `${String(h).padStart(2, '0')}:${min}`;
+        }
+
+        function formatDurationSec(sec) {
+            if (typeof sec !== 'number' || isNaN(sec) || sec < 0) return '—';
+            const totalMin = Math.round(sec / 60);
+            const h = Math.floor(totalMin / 60);
+            const m = totalMin % 60;
+            return `${h} ч ${m} мин`;
+        }
+
+        function formatDaylightDelta(sec) {
+            if (typeof sec !== 'number' || isNaN(sec)) return '—';
+            if (sec === 0) return 'без изменений';
+            const sign = sec > 0 ? '+' : '−';
+            const abs = Math.abs(Math.round(sec));
+            const m = Math.floor(abs / 60);
+            const s = abs % 60;
+            if (m === 0) return `${sign}${s} с`;
+            if (s === 0) return `${sign}${m} мин`;
+            return `${sign}${m} мин ${s} с`;
+        }
+
+        function translateMoonPhase(phaseDesc) {
+            if (!phaseDesc || typeof phaseDesc !== 'string') return 'Нет данных';
+            const p = phaseDesc.trim().toLowerCase();
+            if (p.includes('new moon')) return 'Новолуние 🌑';
+            if (p.includes('waxing crescent')) return 'Растущий серп 🌒';
+            if (p.includes('first quarter')) return 'Первая четверть 🌓';
+            if (p.includes('waxing gibbous')) return 'Растущая Луна 🌔';
+            if (p.includes('full moon')) return 'Полнолуние 🌕';
+            if (p.includes('waning gibbous')) return 'Убывающая Луна 🌖';
+            if (p.includes('last quarter') || p.includes('third quarter')) return 'Последняя четверть 🌗';
+            if (p.includes('waning crescent')) return 'Убывающий серп 🌘';
+            return phaseDesc;
+        }
+
+        function renderDayBackgroundUI(payload, sourceLabel) {
+            const summaryEl = document.getElementById('day-bg-summary');
+            const detailsEl = document.getElementById('day-bg-details');
+            const srcEl = document.getElementById('day-bg-src');
+            if (!summaryEl || !detailsEl) return;
+
+            summaryEl.textContent = `Луна: ${payload.moonPhaseRu}. Световой день: ${payload.daylightStr} (${payload.deltaStr} ко вчерашнему дню).`;
+            detailsEl.innerHTML = '';
+
+            const items = [
+                { label: 'Восход солнца', value: payload.sunrise },
+                { label: 'Закат солнца', value: payload.sunset },
+                { label: 'Световой полдень', value: payload.noon },
+                { label: 'Длина дня', value: payload.daylightStr },
+                { label: 'Восход луны', value: payload.moonrise },
+                { label: 'Заход луны', value: payload.moonset }
+            ];
+
+            for (const item of items) {
+                const box = document.createElement('div');
+                box.className = 'metric-box';
+                const labelEl = document.createElement('div');
+                labelEl.className = 'metric-label';
+                labelEl.textContent = item.label;
+                const valEl = document.createElement('div');
+                valEl.className = 'metric-val';
+                valEl.textContent = item.value;
+                box.appendChild(labelEl);
+                box.appendChild(valEl);
+                detailsEl.appendChild(box);
+            }
+
+            if (srcEl) srcEl.textContent = sourceLabel;
+        }
+
+        async function loadDayBackground() {
+            const summaryEl = document.getElementById('day-bg-summary');
+            const detailsEl = document.getElementById('day-bg-details');
+            const srcEl = document.getElementById('day-bg-src');
+            if (!summaryEl || !detailsEl) return;
+
+            const todayStr = getMskDateStr(new Date());
+            const cacheKey = `day_bg_cache_${todayStr}`;
+            cleanupOldCacheByPrefix('day_bg_cache_', todayStr);
+
+            const cached = safeStorageGet(cacheKey);
+            if (cached) {
+                try {
+                    const payload = JSON.parse(cached);
+                    if (payload && payload.sunrise && payload.sunset) {
+                        renderDayBackgroundUI(payload, 'Источник: Free Horoscope API — Солнце и Луна (из кэша)');
+                        return;
+                    }
+                } catch (e) { }
+            }
+
+            try {
+                const url = `${HORO_PRIMARY_HOST}/api/v1/times?lat=${LAT}&lng=${LON}`;
+                const data = await fetchJsonWithTimeout(url, REQUEST_TIMEOUT_MS, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const sunEvents = data?.sun?.events;
+                const daylight = data?.sun?.daylight;
+                const moon = data?.moon;
+                if (!sunEvents || !moon) {
+                    throw new Error('пустой ответ');
+                }
+
+                const payload = {
+                    sunrise: formatTimesHourMin(sunEvents.sunrise),
+                    sunset: formatTimesHourMin(sunEvents.sunset),
+                    noon: formatTimesHourMin(sunEvents.noon),
+                    daylightStr: formatDurationSec(daylight?.duration_seconds),
+                    deltaStr: formatDaylightDelta(daylight?.change_from_yesterday_seconds),
+                    moonrise: formatTimesHourMin(moon.moonrise),
+                    moonset: formatTimesHourMin(moon.moonset),
+                    moonPhaseRu: translateMoonPhase(moon.phase_description)
+                };
+
+                safeStorageSet(cacheKey, JSON.stringify(payload));
+                renderDayBackgroundUI(payload, 'Источник: Free Horoscope API — Солнце и Луна (МСК)');
+            } catch (e) {
+                summaryEl.textContent = 'Не удалось загрузить общий фон дня.';
+                detailsEl.innerHTML = '';
+                if (srcEl) srcEl.textContent = `Временно недоступно (${e && e.message ? e.message : 'ошибка сети'})`;
+            }
+        }
+
         async function fetchHoroFromPrimary(sign) {
-            const url = `${HORO_PRIMARY_HOST}/api/v1/get-horoscope/daily?sign=${encodeURIComponent(sign)}&day=today`;
+            const url = `${HORO_PRIMARY_HOST}/api/v1/get-horoscope/all?period=daily`;
             const json = await fetchJsonWithTimeout(url, REQUEST_TIMEOUT_MS, {
                 headers: { 'Accept': 'application/json' }
             });
-            const rawText = typeof json?.data?.horoscope === 'string' ? json.data.horoscope.trim() : '';
-            if (!rawText) {
+            const list = json?.data?.horoscopes;
+            if (!Array.isArray(list)) {
                 throw new Error('пустой ответ');
             }
-            return { rawText, sourceName: 'Free Horoscope API' };
+            const entry = list.find(item => item && typeof item.sign === 'string' && item.sign.toLowerCase() === sign.toLowerCase());
+            const rawText = entry && typeof entry.horoscope === 'string' ? entry.horoscope.trim() : '';
+            if (!rawText) {
+                throw new Error('знак не найден');
+            }
+            return {
+                rawText,
+                luckyNumbers: Array.isArray(entry.lucky_numbers) ? entry.lucky_numbers : [],
+                luckyColor: entry.lucky_color || null,
+                sourceName: 'Free Horoscope API'
+            };
         }
 
         async function fetchHoroFromBackup(sign) {
@@ -1075,11 +1649,18 @@
             const json = await fetchJsonWithTimeout(url, REQUEST_TIMEOUT_MS, {
                 headers: { 'Accept': 'application/json' }
             });
-            const rawText = typeof json?.data?.prediction === 'string' ? json.data.prediction.trim() : '';
+            const d = json?.data;
+            const rawText = d && typeof d.prediction === 'string' ? d.prediction.trim() : '';
             if (!rawText) {
                 throw new Error('пустой ответ');
             }
-            return { rawText, sourceName: 'Vedika Horoscope API (резерв)' };
+            const luckyNum = d.luckyNumber ?? d.lucky_number;
+            return {
+                rawText,
+                luckyNumbers: luckyNum !== undefined && luckyNum !== null ? [luckyNum] : [],
+                luckyColor: d.luckyColor || d.lucky_color || null,
+                sourceName: 'Vedika Horoscope API (резерв)'
+            };
         }
 
         function getLocalFallbackHoro(sign) {
@@ -1099,7 +1680,7 @@
             if (!el) return;
 
             const todayStr = getMskDateStr(new Date());
-            const cacheKey = `horo_cache_${sign}_${todayStr}`;
+            const cacheKey = `horo_cache_v2_${sign}_${todayStr}`;
             cleanupOldHoroCache(sign, todayStr);
 
             const cachedRaw = safeStorageGet(cacheKey);
@@ -1112,24 +1693,27 @@
                         cachedObj = parsed;
                     }
                 } catch (e) {
-                    cachedObj = { text: cachedRaw, rawText: '', sourceName: 'Free Horoscope API', translated: true };
+                    cachedObj = null;
                 }
             }
 
             if (cachedObj && cachedObj.translated) {
                 el.innerText = cachedObj.text;
+                renderHoroLucky(cachedObj.luckyNumbers, cachedObj.luckyColor);
                 if (srcEl) srcEl.innerText = `Источник: ${cachedObj.sourceName} (из кэша)`;
                 return;
             }
 
-            // Если в кэше есть оригинал без перевода — пробуем только перевести его заново
             if (cachedObj && cachedObj.rawText && !cachedObj.translated) {
                 el.innerText = cachedObj.text;
+                renderHoroLucky(cachedObj.luckyNumbers, cachedObj.luckyColor);
                 if (srcEl) srcEl.innerText = `Источник: ${cachedObj.sourceName} (перевожу...)`;
                 const retryTr = await translateToRu(cachedObj.rawText);
                 const updated = {
                     text: retryTr.text || cachedObj.rawText,
                     rawText: cachedObj.rawText,
+                    luckyNumbers: cachedObj.luckyNumbers || [],
+                    luckyColor: cachedObj.luckyColor || null,
                     sourceName: cachedObj.sourceName,
                     translated: retryTr.translated
                 };
@@ -1144,6 +1728,7 @@
             }
 
             el.innerText = "Загружаю гороскоп...";
+            renderHoroLucky([], null);
             if (srcEl) srcEl.innerText = "";
 
             const providers = [
@@ -1164,6 +1749,7 @@
 
             if (!horoData) {
                 el.innerText = getLocalFallbackHoro(sign);
+                renderHoroLucky([], null);
                 if (srcEl) {
                     srcEl.innerText = `Источник: резервный прогноз (${errors.join(', ')})`;
                 }
@@ -1175,12 +1761,15 @@
             const cachePayload = {
                 text: finalText,
                 rawText: horoData.rawText,
+                luckyNumbers: horoData.luckyNumbers,
+                luckyColor: horoData.luckyColor,
                 sourceName: horoData.sourceName,
                 translated: tr.translated
             };
             safeStorageSet(cacheKey, JSON.stringify(cachePayload));
 
             el.innerText = finalText;
+            renderHoroLucky(horoData.luckyNumbers, horoData.luckyColor);
             if (srcEl) {
                 srcEl.innerText = tr.translated
                     ? `Источник: ${horoData.sourceName}`
@@ -1188,14 +1777,16 @@
             }
         }
 
-        function buildAdvice(temp, feelsLike, desc, pressureMm, kp) {
+        function buildAdvice(temp, feelsLike, desc, pressureMm, kp, pressureIsSeaLevelOnly) {
             const advice = [];
             if (feelsLike <= 0) advice.push("Одевайтесь теплее — на улице холодно.");
             else if (feelsLike >= 25) advice.push("На улице жарко, пейте больше воды.");
             else advice.push("Погода комфортная для прогулки.");
 
-            if (pressureMm < 740) advice.push("Пониженное давление — возможна слабость, берегите себя.");
-            else if (pressureMm > 760) advice.push("Повышенное давление — следите за самочувствием.");
+            const lowNorm = pressureIsSeaLevelOnly ? 750 : 740;
+            const highNorm = pressureIsSeaLevelOnly ? 775 : 760;
+            if (pressureMm < lowNorm) advice.push("Пониженное давление — возможна слабость, берегите себя.");
+            else if (pressureMm > highNorm) advice.push("Повышенное давление — следите за самочувствием.");
             else advice.push("Давление в норме.");
 
             if (!isNaN(kp) && kp >= 5) advice.push("Магнитные бури — метеозависимым стоит быть внимательнее.");
@@ -1215,18 +1806,19 @@
 
                 const weatherPromise = loadWeather();
                 const stormsPromise = loadStorms();
+                const dayBgPromise = loadDayBackground();
                 const horoPromise = loadHoro('libra', 'horo-libra', 'horo-libra-src');
 
                 const [weather, kp] = await Promise.all([weatherPromise, stormsPromise]);
 
                 if (weather) {
-                    const { temp, feelsLike, desc, pressureMm } = weather;
-                    document.getElementById('advice-text').innerText = buildAdvice(temp, feelsLike, desc, pressureMm, kp);
+                    const { temp, feelsLike, desc, pressureMm, pressureIsSeaLevelOnly } = weather;
+                    document.getElementById('advice-text').innerText = buildAdvice(temp, feelsLike, desc, pressureMm, kp, pressureIsSeaLevelOnly);
                 } else {
                     document.getElementById('advice-text').innerText = "Не удалось получить данные о погоде.";
                 }
 
-                await horoPromise;
+                await Promise.all([dayBgPromise, horoPromise]);
             } catch (e) {
                 document.getElementById('advice-text').innerText = "Не удалось обновить часть данных. Попробуйте ещё раз.";
             } finally {
