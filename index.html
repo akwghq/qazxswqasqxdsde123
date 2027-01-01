@@ -1646,23 +1646,59 @@
             return phaseDesc;
         }
 
+        function calcMidpointHourMin(sunriseRaw, sunsetRaw) {
+            const r = formatTimesHourMin(sunriseRaw);
+            const s = formatTimesHourMin(sunsetRaw);
+            if (r === '—' || s === '—') return '—';
+            const [rh, rm] = r.split(':').map(Number);
+            const [sh, sm] = s.split(':').map(Number);
+            const midMin = Math.round(((rh * 60 + rm) + (sh * 60 + sm)) / 2);
+            const h = Math.floor(midMin / 60) % 24;
+            const m = midMin % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function getLocalMoonPhase(dateObj) {
+            const SYNODIC = 29.530588853;
+            const knownNew = Date.UTC(2000, 0, 6, 18, 14, 0);
+            const diffDays = (dateObj.getTime() - knownNew) / 86400000;
+            let age = diffDays % SYNODIC;
+            if (age < 0) age += SYNODIC;
+            let label;
+            if (age < 1.84566 || age >= 27.68493) label = 'Новолуние 🌑';
+            else if (age < 5.53699) label = 'Растущий серп 🌒';
+            else if (age < 9.22831) label = 'Первая четверть 🌓';
+            else if (age < 12.91963) label = 'Растущая Луна 🌔';
+            else if (age < 16.61096) label = 'Полнолуние 🌕';
+            else if (age < 20.30228) label = 'Убывающая Луна 🌖';
+            else if (age < 23.99361) label = 'Последняя четверть 🌗';
+            else label = 'Убывающий серп 🌘';
+            return { age, label };
+        }
+
         function renderDayBackgroundUI(payload, sourceLabel) {
             const summaryEl = document.getElementById('day-bg-summary');
             const detailsEl = document.getElementById('day-bg-details');
             const srcEl = document.getElementById('day-bg-src');
             if (!summaryEl || !detailsEl) return;
 
-            summaryEl.textContent = `Луна: ${payload.moonPhaseRu}. Световой день: ${payload.daylightStr} (${payload.deltaStr} ко вчерашнему дню).`;
+            const hasDelta = payload.deltaStr && payload.deltaStr !== '—';
+            const deltaPart = hasDelta ? ` (${payload.deltaStr} ко вчерашнему дню)` : '';
+            summaryEl.textContent = `Луна: ${payload.moonPhaseRu}. Световой день: ${payload.daylightStr}${deltaPart}.`;
             detailsEl.innerHTML = '';
 
             const items = [
                 { label: 'Восход солнца', value: payload.sunrise },
                 { label: 'Закат солнца', value: payload.sunset },
                 { label: 'Световой полдень', value: payload.noon },
-                { label: 'Длина дня', value: payload.daylightStr },
-                { label: 'Восход луны', value: payload.moonrise },
-                { label: 'Заход луны', value: payload.moonset }
+                { label: 'Длина дня', value: payload.daylightStr }
             ];
+            if (payload.moonrise && payload.moonrise !== '—') {
+                items.push({ label: 'Восход луны', value: payload.moonrise });
+            }
+            if (payload.moonset && payload.moonset !== '—') {
+                items.push({ label: 'Заход луны', value: payload.moonset });
+            }
 
             for (const item of items) {
                 const box = document.createElement('div');
@@ -1681,6 +1717,64 @@
             if (srcEl) srcEl.textContent = sourceLabel;
         }
 
+        async function fetchDayBgFromPrimary() {
+            const url = `${HORO_PRIMARY_HOST}/api/v1/times?lat=${LAT}&lng=${LON}`;
+            const data = await fetchJsonWithTimeout(url, 6000);
+            const sunEvents = data?.sun?.events;
+            const daylight = data?.sun?.daylight;
+            const moon = data?.moon;
+            if (!sunEvents || !moon) {
+                throw new Error('пустой ответ');
+            }
+            return {
+                sunrise: formatTimesHourMin(sunEvents.sunrise),
+                sunset: formatTimesHourMin(sunEvents.sunset),
+                noon: formatTimesHourMin(sunEvents.noon),
+                daylightStr: formatDurationSec(daylight?.duration_seconds),
+                deltaStr: formatDaylightDelta(daylight?.change_from_yesterday_seconds),
+                moonrise: formatTimesHourMin(moon.moonrise),
+                moonset: formatTimesHourMin(moon.moonset),
+                moonPhaseRu: translateMoonPhase(moon.phase_description),
+                sourceName: 'Free Horoscope API — Солнце и Луна (МСК)'
+            };
+        }
+
+        async function fetchDayBgFromOpenMeteo(todayStr) {
+            const url = `${WEATHER_HOST}/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=sunrise,sunset,daylight_duration&past_days=1&forecast_days=1&timezone=Europe%2FMoscow`;
+            const data = await fetchJsonWithTimeout(url, REQUEST_TIMEOUT_MS);
+            const daily = data?.daily;
+            if (!daily || !Array.isArray(daily.time) || daily.time.length === 0) {
+                throw new Error('пустой ответ Open-Meteo');
+            }
+            let todayIdx = daily.time.indexOf(todayStr);
+            if (todayIdx === -1) todayIdx = daily.time.length - 1;
+            const yesterdayIdx = todayIdx > 0 ? todayIdx - 1 : -1;
+
+            const sunriseRaw = daily.sunrise?.[todayIdx];
+            const sunsetRaw = daily.sunset?.[todayIdx];
+            const durToday = daily.daylight_duration?.[todayIdx];
+            const durYesterday = yesterdayIdx >= 0 ? daily.daylight_duration?.[yesterdayIdx] : NaN;
+            const deltaSec = (typeof durToday === 'number' && typeof durYesterday === 'number')
+                ? durToday - durYesterday
+                : NaN;
+
+            if (!sunriseRaw || !sunsetRaw) {
+                throw new Error('нет данных о восходе/закате');
+            }
+
+            return {
+                sunrise: formatTimesHourMin(sunriseRaw),
+                sunset: formatTimesHourMin(sunsetRaw),
+                noon: calcMidpointHourMin(sunriseRaw, sunsetRaw),
+                daylightStr: formatDurationSec(durToday),
+                deltaStr: formatDaylightDelta(deltaSec),
+                moonrise: '—',
+                moonset: '—',
+                moonPhaseRu: getLocalMoonPhase(new Date()).label,
+                sourceName: 'Open-Meteo и расчёт фазы Луны (резерв, МСК)'
+            };
+        }
+
         async function loadDayBackground() {
             const summaryEl = document.getElementById('day-bg-summary');
             const detailsEl = document.getElementById('day-bg-details');
@@ -1696,42 +1790,35 @@
                 try {
                     const payload = JSON.parse(cached);
                     if (payload && payload.sunrise && payload.sunset) {
-                        renderDayBackgroundUI(payload, 'Источник: Free Horoscope API — Солнце и Луна (из кэша)');
+                        const baseSrc = payload.sourceName || 'Free Horoscope API — Солнце и Луна (МСК)';
+                        renderDayBackgroundUI(payload, `Источник: ${baseSrc} (из кэша)`);
                         return;
                     }
                 } catch (e) { }
             }
 
+            const errors = [];
             try {
-                const url = `${HORO_PRIMARY_HOST}/api/v1/times?lat=${LAT}&lng=${LON}`;
-                const data = await fetchJsonWithTimeout(url, REQUEST_TIMEOUT_MS, {
-                    headers: { 'Accept': 'application/json' }
-                });
-                const sunEvents = data?.sun?.events;
-                const daylight = data?.sun?.daylight;
-                const moon = data?.moon;
-                if (!sunEvents || !moon) {
-                    throw new Error('пустой ответ');
-                }
-
-                const payload = {
-                    sunrise: formatTimesHourMin(sunEvents.sunrise),
-                    sunset: formatTimesHourMin(sunEvents.sunset),
-                    noon: formatTimesHourMin(sunEvents.noon),
-                    daylightStr: formatDurationSec(daylight?.duration_seconds),
-                    deltaStr: formatDaylightDelta(daylight?.change_from_yesterday_seconds),
-                    moonrise: formatTimesHourMin(moon.moonrise),
-                    moonset: formatTimesHourMin(moon.moonset),
-                    moonPhaseRu: translateMoonPhase(moon.phase_description)
-                };
-
+                const payload = await fetchDayBgFromPrimary();
                 safeStorageSet(cacheKey, JSON.stringify(payload));
-                renderDayBackgroundUI(payload, 'Источник: Free Horoscope API — Солнце и Луна (МСК)');
-            } catch (e) {
-                summaryEl.textContent = 'Не удалось загрузить общий фон дня.';
-                detailsEl.innerHTML = '';
-                if (srcEl) srcEl.textContent = `Временно недоступно (${e && e.message ? e.message : 'ошибка сети'})`;
+                renderDayBackgroundUI(payload, `Источник: ${payload.sourceName}`);
+                return;
+            } catch (e1) {
+                errors.push(`Primary: ${e1 && e1.message ? e1.message : 'ошибка'}`);
             }
+
+            try {
+                const payload = await fetchDayBgFromOpenMeteo(todayStr);
+                safeStorageSet(cacheKey, JSON.stringify(payload));
+                renderDayBackgroundUI(payload, `Источник: ${payload.sourceName}`);
+                return;
+            } catch (e2) {
+                errors.push(`Open-Meteo: ${e2 && e2.message ? e2.message : 'ошибка'}`);
+            }
+
+            summaryEl.textContent = 'Не удалось загрузить общий фон дня.';
+            detailsEl.innerHTML = '';
+            if (srcEl) srcEl.textContent = `Временно недоступно (${errors.join('; ')})`;
         }
 
         async function fetchHoroFromPrimary(sign) {
